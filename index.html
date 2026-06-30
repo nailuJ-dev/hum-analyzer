@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1116" />
+  <meta name="description" content="Analyseur spectral de bruit basse fréquence : spectre, waterfall, détection d'épisodes et diagnostic de source. Traitement 100 % local." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bourdonnement" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>Analyseur de bourdonnement</title>
+</head>
+<body>
+  <div class="wrap">
+    <header class="head">
+      <h1 class="title">Analyseur de bourdonnement<span class="sub">spectre · waterfall · épisodes · diagnostic</span></h1>
+      <div class="status"><span id="led" class="led idle"></span><span id="statusTxt">EN ATTENTE</span></div>
+    </header>
+
+    <section class="scope" aria-label="Spectre">
+      <canvas id="scope"></canvas>
+      <div class="hf">
+        <span class="hf-label">HF&nbsp;2–9&nbsp;kHz</span>
+        <div class="hf-bar"><div id="hffill" class="hf-fill"></div></div>
+        <span id="hfval" class="hf-val">—</span>
+      </div>
+    </section>
+
+    <section class="scope waterfall" aria-label="Waterfall temporel">
+      <canvas id="specgram"></canvas>
+      <div class="hf">
+        <span class="hf-label">WATERFALL · temps ↓ · fréquence →</span>
+        <div class="level-wrap"><div class="hf-bar"><div id="levelFill" class="level-fill"></div></div></div>
+        <span id="levelVal" class="hf-val">—</span>
+        <span id="epPill" class="pill">—</span>
+      </div>
+    </section>
+
+    <section class="scope timeline" aria-label="Niveau dans le temps">
+      <canvas id="timeline"></canvas>
+      <div class="hf"><span class="hf-label">NIVEAU · session entière · bandes rouges = épisodes détectés</span></div>
+    </section>
+
+    <div class="cols">
+      <section class="card">
+        <h2>Diagnostic</h2>
+        <div id="verdict" class="verdict">
+          <p class="placeholder">Lance le micro ou charge un enregistrement.</p>
+        </div>
+        <p id="combNote" class="comb-note">—</p>
+      </section>
+
+      <section class="card">
+        <h2>Mesures</h2>
+        <div class="readout">
+          <div class="cell full"><div class="k">Raie dominante</div><div class="v" id="mDom">—</div></div>
+          <div class="cell"><div class="k">50 Hz</div><div class="v" id="m50">—</div></div>
+          <div class="cell"><div class="k">100 Hz</div><div class="v" id="m100">—</div></div>
+          <div class="cell"><div class="k">Large bande méca.</div><div class="v" id="mMech">—</div></div>
+          <div class="cell"><div class="k">HF découpage</div><div class="v" id="mHf">—</div></div>
+          <div class="cell full"><div class="k">Proéminence tonale</div><div class="v" id="mTonal">—</div></div>
+          <div class="cell full"><div class="k">Verrouillage réseau</div><div class="v" id="mLock">—</div></div>
+        </div>
+        <table class="peaks"><thead><tr><th>Raie</th><th>Niveau</th></tr></thead><tbody id="peakTable"><tr><td colspan="2" class="empty">—</td></tr></tbody></table>
+      </section>
+    </div>
+
+    <details class="card settings">
+      <summary>Réglages</summary>
+      <div class="setrow">
+        <label for="selRange">Plage affichée</label>
+        <select id="selRange">
+          <option value="500">0–500 Hz (détail hum)</option>
+          <option value="2000">0–2000 Hz</option>
+          <option value="8000">0–8000 Hz</option>
+        </select>
+      </div>
+      <div class="setrow"><label for="chkAvg">Moyennage spectral</label><input type="checkbox" id="chkAvg" /></div>
+      <div class="setrow"><label for="chkAuto">Détection auto des épisodes</label><input type="checkbox" id="chkAuto" /></div>
+      <div class="setrow">
+        <label for="rangeThresh">Seuil de déclenchement <span id="threshVal" class="mono">8 dB</span></label>
+        <input type="range" id="rangeThresh" min="4" max="20" step="1" />
+      </div>
+    </details>
+
+    <section class="card log">
+      <h2>Journal des épisodes · <span id="logCount" class="mono">0</span> · <span id="cycleNote" class="mono">—</span></h2>
+      <div class="log-ctl">
+        <button id="btnMark">Marquer</button>
+        <button id="btnCopy">Copier</button>
+        <button id="btnClear" class="danger">Effacer</button>
+      </div>
+      <ul id="logList"><li class="empty">Aucun épisode noté.</li></ul>
+      <div class="log-ctl exports">
+        <button id="btnExpReport">Rapport (.txt)</button>
+        <button id="btnExpSpectrum">Spectre (.csv)</button>
+        <button id="btnExpEpisodes">Épisodes (.csv)</button>
+        <button id="btnExpWav">Enregistrement (.wav)</button>
+      </div>
+    </section>
+
+    <p class="hint">
+      <b>Le plus fiable :</b> micro au plus près de la paroi qui vibre, en plein épisode.
+      Laisse tourner « Micro en direct » : le waterfall montre la structure temporelle et la détection auto mesure le cycle.
+      Le micro nécessite HTTPS ; la réduction de bruit du navigateur est désactivée pour préserver les graves.
+    </p>
+    <p class="foot">Tout le traitement s'effectue sur l'appareil — aucun son n'est transmis. Journal et réglages conservés localement (ce navigateur).</p>
+  </div>
+
+  <nav class="actions" aria-label="Actions">
+    <button id="btnFile" class="primary">Analyser un enregistrement</button>
+    <button id="btnMic">Micro en direct</button>
+    <button id="btnRec" disabled>Enregistrer</button>
+    <button id="btnStop" class="danger" disabled>Arrêter</button>
+    <input type="file" id="file" class="visually-hidden" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac" />
+  </nav>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "hum-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Analyseur spectral de bourdonnement basse fréquence. Traitement 100% client-side.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "vite": "^8.1.1"
+  }
+}
